@@ -1,64 +1,56 @@
 # Overview
 
-As a software engineer, I built this project to deepen my practical understanding of network socket programming, stream framing over TCP, structured message serialization, and concurrent request handling in Python.
-**TcpNetMonitor** is a client-server network diagnostic and service monitoring tool built in Python. The server listens for incoming connections, reports health and active connection metrics, queries a local host inventory file (`hosts_inventory.json`), and appends or retrieves timestamped diagnostic notes from a local log file (`diagnostic_notes.jsonl`). The interactive client connects to the server, sends structured commands, and displays JSON responses in the terminal.
-### How to Run and Use
-1. Start the TCP server in a terminal:
+As a software engineer, I wanted to understand what actually happens on the wire: how a TCP byte stream is split into messages, how two processes agree on a protocol, and how a server handles several clients at once.
+
+**TcpNetMonitor** is a client-server network diagnostic tool written in Python. The server listens for TCP connections and answers structured requests: it reports its health, uptime and active connections, looks up endpoint metadata in a local inventory file (`hosts_inventory.json`), and stores and retrieves timestamped diagnostic notes in a local log file (`diagnostic_notes.jsonl`). The interactive client sends commands typed by the user and prints the JSON responses.
+
+**How to run** (Python 3.10+, no extra packages):
+
 ```bash
-python server.py --host 127.0.0.1 --port 5050 --inventory hosts_inventory.json --log-file diagnostic_notes.jsonl
-```
-2. Start the client in a second terminal:
-```bash
+# Terminal 1: start the server
+python server.py --host 127.0.0.1 --port 5050
+
+# Terminal 2: start the client
 python client.py --host 127.0.0.1 --port 5050
 ```
-3. Run interactive commands from the client prompt:
-        
-* status — Returns server health, uptime in seconds, and active client connections.        
-* lookup <host> — Looks up endpoint metadata (IP, port, role, and notes) from hosts_inventory.json.                  
-* log <note> — Appends a timestamped diagnostic note to diagnostic_notes.jsonl.
-* logs [limit] — Retrieves recent diagnostic log entries (defaults to 5).
-* quit — Closes the client connection cleanly.
 
-My purpose for writing this software was to practice building a reliable, protocol-driven network service from scratch and verify how two separate processes exchange structured state over a network connection.
+Client commands: `status`, `lookup <host>`, `log <note>`, `logs [limit]`, `quit`.
+To test across a VM or another machine, start the server with `--host 0.0.0.0` and point the client at its IP.
+
+My purpose was to build a small, reliable, protocol-driven network service from scratch and see two separate programs exchange structured data over a real connection.
 
 [Software Demo Video](http://youtube.link.goes.here)
 
 # Network Communication
 
-This application uses a Client-Server architecture (server.py accepts connections and processes requests; client.py initiates connections and sends commands).
+**Architecture:** Client-Server. The server starts one thread per client and uses a lock to protect the log file and the connection counter.
 
-Communication runs over TCP (SOCK_STREAM), defaulting to host 127.0.0.1 and port 5050 (both configurable via --host and --port command-line arguments).
+**Transport:** TCP, default port `5050` (configurable with `--host` and `--port`).
 
-Messages are exchanged as newline-delimited JSON (NDJSON) encoded in UTF-8 (\n separates individual messages across the TCP byte stream):
+**Message format:** newline-delimited JSON (NDJSON) in UTF-8. Each message is one JSON line ending in `\n`, which lets both sides find message boundaries in the TCP stream.
 
-    Request format: {"request_id": "<id>", "command": "<COMMAND>", "payload": { ... }}\n
+```json
+Request:  {"request_id": "3f9a1c2e", "command": "LOOKUP_HOST", "payload": {"host": "web-edge"}}
+Response: {"request_id": "3f9a1c2e", "status": "ok", "data": {"ip": "10.0.1.10", "port": 443}}
+```
 
-    Response format: {"request_id": "<id>", "status": "ok | error | not_found", "data": { ... }}\n
+Commands: `STATUS` (alias `PING`), `LOOKUP_HOST`, `LOG_NOTE`, `GET_LOGS`. The `status` field is `ok`, `error` or `not_found`; errors include an `error` message instead of `data`.
+
 # Development Environment
 
-This project was developed using Visual Studio Code, a local terminal environment (and optional Linux VM/loopback setup for testing multiple endpoints), and Git / GitHub for version control.
+Developed on Linux with Visual Studio Code, a terminal, and Git/GitHub, testing client and server on loopback and in a VM.
 
-It is written in Python 3 using Python standard library modules:
-
-    socket and threading for TCP server/client sockets and concurrent client handling
-
-    json for serializing and parsing request/response payloads and local inventory/log records
-
-    argparse, pathlib, time, datetime, and uuid for CLI options, file paths, uptime/timestamps, and request correlation IDs
+Written in Python 3 using only the standard library: `socket` and `threading` (networking and concurrency), `json` (messages and data files), `argparse` and `pathlib` (CLI and paths), and `time`, `datetime` and `uuid` (uptime, timestamps, request IDs).
 
 # Useful Websites
 
-{Make a list of websites that you found helpful in this project}
-* [Python Socket Programming HOWTO](https://docs.python.org/3/howto/sockets.html)
-* [Python socket Module Documentation](https://docs.python.org/3/library/socket.html)
-* [Python json Module Documentation](https://docs.python.org/3/library/json.html)
+* [Socket Programming HOWTO](https://docs.python.org/3/howto/sockets.html)
+* [socket module documentation](https://docs.python.org/3/library/socket.html)
+* [json module documentation](https://docs.python.org/3/library/json.html)
 
 # Future Work
-* Add TLS encryption (ssl module) to protect diagnostic traffic between client and server.
-* Add a command that performs live TCP reachability/latency checks against target hosts and ports.
-* Implement structured logging rotation and automated unit/integration tests for edge cases.
-<ElicitationsGroup message="¿Qué te gustaría preparar a continuación?">
-  <Elicitation label="Crear plantilla de time_log.md para el sprint" query="Crea una plantilla limpia de time_log.md con columnas Date, Type of work, Brief description y Time spent para mi proyecto TcpNetMonitor de 20 horas."/>
-  <Elicitation label="Revisar el guion del video demo de 4-5 minutos" query="Ayúdame a estructurar un guion minuto a minuto para el video demo de 4-5 minutos mostrando server.py, client.py y el código."/>
-</ElicitationsGroup>
 
+* Add TLS encryption with the `ssl` module.
+* Add a command for live TCP reachability and latency checks.
+* Add a message size limit, connection timeouts, and graceful handling of corrupted data files.
+* Add automated tests for edge cases (malformed JSON, abrupt disconnects, concurrent clients).
