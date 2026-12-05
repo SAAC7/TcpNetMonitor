@@ -8,14 +8,16 @@ As a software engineer, I wanted to understand what actually happens on the wire
 
 ```bash
 # Terminal 1: start the server
-python server.py --host 127.0.0.1 --port 5050
+python server.py --host 127.0.0.1 --port 5050 --inventory hosts_inventory.json --log-file diagnostic_notes.jsonl
 
 # Terminal 2: start the client
 python client.py --host 127.0.0.1 --port 5050
 ```
 
+Server options: `--host` (default `127.0.0.1`), `--port` (default `5050`), `--inventory` (JSON inventory file, default `hosts_inventory.json`) and `--log-file` (notes log, default `diagnostic_notes.jsonl`). Client options: `--host` and `--port`.
+
 Client commands: `status`, `lookup <host>`, `log <note>`, `logs [limit]`, `quit`.
-To test across a VM or another machine, start the server with `--host 0.0.0.0` and point the client at its IP.
+To test across a VM or another machine, start the server with `--host 0.0.0.0` and point the client's `--host` at the server's IP.
 
 My purpose was to build a small, reliable, protocol-driven network service from scratch and see two separate programs exchange structured data over a real connection.
 
@@ -25,13 +27,20 @@ My purpose was to build a small, reliable, protocol-driven network service from 
 
 **Architecture:** Client-Server. The server starts one thread per client and uses a lock to protect the log file and the connection counter.
 
-**Transport:** TCP, default port `5050` (configurable with `--host` and `--port`).
+**Transport:** TCP. The default address is `127.0.0.1` and the default port is `5050`; both can be changed with `--host` and `--port`.
 
 **Message format:** newline-delimited JSON (NDJSON) in UTF-8. Each message is one JSON line ending in `\n`, which lets both sides find message boundaries in the TCP stream.
 
+Request:
+
 ```json
-Request:  {"request_id": "3f9a1c2e", "command": "LOOKUP_HOST", "payload": {"host": "web-edge"}}
-Response: {"request_id": "3f9a1c2e", "status": "ok", "data": {"ip": "10.0.1.10", "port": 443}}
+{"request_id": "3f9a1c2e", "command": "LOOKUP_HOST", "payload": {"host": "web-edge"}}
+```
+
+Response:
+
+```json
+{"request_id": "3f9a1c2e", "status": "ok", "data": {"host": "web-edge", "ip": "10.0.1.10", "port": 443}}
 ```
 
 Commands: `STATUS` (alias `PING`), `LOOKUP_HOST`, `LOG_NOTE`, `GET_LOGS`. The `status` field is `ok`, `error` or `not_found`; errors include an `error` message instead of `data`.
