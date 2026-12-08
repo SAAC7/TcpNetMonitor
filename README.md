@@ -21,7 +21,7 @@ To test across a VM or another machine, start the server with `--host 0.0.0.0` a
 
 My purpose was to build a small, reliable, protocol-driven network service from scratch and see two separate programs exchange structured data over a real connection.
 
-[Software Demo Video](http://youtube.link.goes.here)
+[Software Demo Video](https://youtu.be/fO7lRO_eyzs)
 
 # Network Communication
 

@@ -1,1 +1,5 @@
 {"timestamp": "2026-12-04T21:34:28.397987+00:00", "client": "127.0.0.1:44148", "note": "Packet loss detected between gateway and web-edge"}
+{"timestamp": "2026-12-08T01:19:18.000782+00:00", "client": "127.0.0.1:48814", "note": "High latency on port 5050"}
+{"timestamp": "2026-12-08T01:33:16.133342+00:00", "client": "127.0.0.1:51068", "note": "server fall it"}
+{"timestamp": "2026-12-08T01:33:48.045296+00:00", "client": "127.0.0.1:51068", "note": "Port busy"}
+{"timestamp": "2026-12-08T01:40:40.619641+00:00", "client": "127.0.0.1:60528", "note": "Try the server"}
