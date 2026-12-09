@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 class DiagnosticServer:
+    # Initializes the TCP diagnostic server state, thread lock, and log file.
     def __init__(self, host: str, port: int, inventory_path: Path, log_path: Path) -> None:
         self.host = host
         self.port = port
@@ -17,13 +18,15 @@ class DiagnosticServer:
         self.active_clients = 0
         self.lock = threading.Lock()
         self.log_path.touch(exist_ok=True)
-
+        
+    # Loads host metadata from the local JSON inventory file if it exists.
     def _load_inventory(self) -> dict:
         if not self.inventory_path.exists():
             return {}
         with self.inventory_path.open("r", encoding="utf-8") as f:
             return json.load(f)
 
+    # Appends a timestamped diagnostic note entry to the log file in a thread-safe way.
     def _append_log(self, note: str, client_addr: tuple[str, int]) -> dict:
         entry = {
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -35,12 +38,14 @@ class DiagnosticServer:
                 f.write(json.dumps(entry) + "\n")
         return entry
 
+    # Reads the most recent log entries from disk up to the requested limit.
     def _get_logs(self, limit: int) -> list[dict]:
         with self.lock:
             lines = self.log_path.read_text(encoding="utf-8").splitlines()
         recent = lines[-limit:] if limit > 0 else lines
         return [json.loads(line) for line in recent if line.strip()]
 
+    # Parses a JSON request message, validates inputs, and dispatches supported commands.
     def handle_request(self, raw_message: str, client_addr: tuple[str, int]) -> dict:
         try:
             req = json.loads(raw_message)
@@ -97,6 +102,7 @@ class DiagnosticServer:
 
         return {"request_id": req_id, "status": "error", "error": f"Unsupported command '{command}'"}
 
+    # Handles a single connected client over TCP, framing newline-delimited JSON messages.
     def _client_worker(self, conn: socket.socket, addr: tuple[str, int]) -> None:
         with self.lock:
             self.active_clients += 1
@@ -121,6 +127,7 @@ class DiagnosticServer:
             with self.lock:
                 self.active_clients -= 1
 
+    # Binds the listening TCP socket and spawns a worker thread for each accepted client.
     def serve_forever(self) -> None:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as srv:
             srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -132,6 +139,7 @@ class DiagnosticServer:
                 threading.Thread(target=self._client_worker, args=(conn, addr), daemon=True).start()
 
 
+# Parses CLI flags and starts the diagnostic server loop.
 def main() -> None:
     parser = argparse.ArgumentParser(description="TCP Network Diagnostic Server")
     parser.add_argument("--host", default="127.0.0.1")

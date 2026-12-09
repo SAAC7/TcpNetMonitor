@@ -5,6 +5,7 @@ import uuid
 
 
 class DiagnosticClient:
+    # Configures target host, port, socket timeout, and initial connection state.
     def __init__(self, host: str, port: int, timeout: float = 5.0) -> None:
         self.host = host
         self.port = port
@@ -12,12 +13,14 @@ class DiagnosticClient:
         self.sock: socket.socket | None = None
         self.buffer = ""
 
+    # Opens a TCP connection to the diagnostic server and resets the receive buffer.
     def connect(self) -> None:
         sock = socket.create_connection((self.host, self.port), timeout=self.timeout)
         sock.settimeout(self.timeout)
         self.sock = sock
         self.buffer = ""
 
+    # Closes the active TCP socket if one is open.
     def close(self) -> None:
         if self.sock:
             try:
@@ -25,6 +28,7 @@ class DiagnosticClient:
             finally:
                 self.sock = None
 
+    # Sends a JSON request terminated by '\n' and reads back a single JSON response line.
     def send_command(self, command: str, payload: dict | None = None) -> dict:
         if not self.sock:
             raise RuntimeError("Client is not connected")
@@ -47,6 +51,7 @@ class DiagnosticClient:
         return json.loads(line)
 
 
+# Runs the interactive command-line loop that translates user input into protocol requests.
 def interactive_loop(client: DiagnosticClient) -> None:
     print("Connected. Commands: status | lookup <host> | log <note> | logs [limit] | quit")
     while True:
@@ -86,6 +91,7 @@ def interactive_loop(client: DiagnosticClient) -> None:
             break
 
 
+# Parses CLI arguments, connects the client, and ensures socket cleanup on exit.
 def main() -> None:
     parser = argparse.ArgumentParser(description="TCP Network Diagnostic Client")
     parser.add_argument("--host", default="127.0.0.1")
